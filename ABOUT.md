@@ -1,43 +1,61 @@
-# Organizational Chart
+---
+documentationVersion: 1
+visuallyjsVersion: 2
+ready: true
+---
 
-This project is a classic organization chart, with employees arranged in a hierarchy, with an inspector for the selected employee, allowing you to see and edit further details.
+# Organisation chart in Vue
 
-## Features
+Explore an interactive organisation chart with automatic hierarchical layout, employee cards that adapt their level of detail to the current zoom level, and a property inspector for viewing employee information and navigating between managers and direct reports.
 
-The organization chart demonstrates:
+## Architecture
 
-- Using React components to render vertices in your data set
-- The [Hierarchy layout](https://visuallyjs.com/react/docs/apps/layouts/hierarchy), which positions vertices in a hierarchy, oriented either vertically or horizontally
-- The `useZoom` hook, to render different content based on the current zoom level
-- [Inspectors](https://visuallyjs.com/react/docs/apps/inspectors) - automatically wire up forms for editing the vertices in your dataset.
-- The [Miniview component](https://visuallyjs.com/react/docs/reference/MiniviewComponent), which provides an interactive miniaturized view of the contents of the canvas
+The reporting graph links employees by id. The person view and inspector both use `selectPerson` so navigation from an employee card and navigation through management relationships share the same selection and camera behaviour.
 
-## Components
+`canvas` is a shallow ref to `SurfaceComponent`. The render function calls `createViewOptions` with `selectPerson` and passes the same callback to [the inspector](src/InspectorComponent.jsx).
 
-The application is built using several core components from `@visuallyjs/browser-ui-react`:
+## Project structure
 
-- **`SurfaceProvider`**: Provides the context and state management for the chart.
-- **`SurfaceComponent`**: The main canvas area where the organizational structure is rendered.
-- **`MiniviewComponent`**: Provides a navigation map for exploring large organizational structures.
-- **`ControlsComponent`**: Standard zoom and pan controls.
-- **`useZoom`** Hook, for hiding/showing content based on zoom level.
+- [App](src/App.jsx) composes the views and binds their inputs.
+- [PersonComponent.jsx](src/PersonComponent.jsx) — `PersonComponent` renders an employee record.
+- [Global styles](src/index.css) provide the entry point for the layout and theme.
 
-### Custom Components
-- **`PersonComponent`**: A custom JSX component for rendering individual employees, including their name, role, and avatar.
-- **`OrgchartInspector`**: A property editor and search component for finding and selecting individuals within the organization.
+## Initialisation
 
-## Configuration Options
+[main.jsx](src/main.jsx) installs `VisuallyJsPlugin` on the Vue app before mounting `App` on `root` in [index.html](index.html). [Vite](vite.config.js) compiles JSX with the Vue runtime. App receives `/dataset.json` as its URL. Serve the [sample](public/dataset.json) at the site root.
 
-- **`renderOptions`**: Configures the underlying VisuallyJS surface, including node and edge styles.
-- **`viewOptions`**: Maps the "person" node type to the custom `PersonComponent` for JSX rendering.
+## Data model
 
-## Interaction Logic
-The chart features interactive selection: when a person is selected in the inspector, the application programmatically centers the view on that person and zooms in using the `centerOnAndZoom` method of the surface.
+The [sample dataset](public/dataset.json) includes these fields on its first node.
 
-## Showing content based on zoom
+```json
+{
+  "id": "1",
+  "name": "Dave",
+  "img": "tile-0.jpg",
+  "title": "VP Marketing",
+  "location": "Toronto"
+}
+```
 
-The `useZoom` hook is used to show extra details about each user when the zoom level is greater than 1.
+The node holds a name, job title and image filename. The inspector uses incoming and outgoing edges for managers and direct reports. Changing a title leaves the reporting structure intact.
 
-## CSS Integration
-- **VisuallyJS Core**: The core styles are included in `src/index.css` via `@import "@visuallyjs/browser-ui/css/visuallyjs.css";`.
-- **App Styles**: Custom styles for the employee cards and the organizational layout are imported from `orgchart.css`.
+## Rendering
+
+The app passes `selectPerson` to `createViewOptions`. [The inspector](src/InspectorComponent.jsx) follows incoming and outgoing edges to show managers and reports.
+
+## User interactions
+
+Choose a related employee in the inspector. `selectPerson` obtains the diagram, calls `setSelection` on its model, then calls `centerOnAndZoom` on that same person. The inspector and camera should now refer to the same employee.
+
+## Custom functionality
+
+The zoom factor is set in the selection callback. Changing the staff data can preserve reporting lines by retaining ids.
+
+## Extending the application
+
+Change the zoom argument in `selectPerson` in [App](src/App.jsx) from 0.15 to 0.25. Navigate from a manager to a report and back. Check the framing in both directions and confirm the correct person remains selected.
+
+## Related documentation
+
+See [Building a rich content app](https://visuallyjs.com/docs/apps/building-an-app?lib=vue) for component setup and [Adding interactivity](https://visuallyjs.com/docs/apps/adding-interactivity?lib=vue) for event handling.
